@@ -15,7 +15,7 @@ service/     CustomerService (business logika, @Transactional)
 repository/  CustomerRepository (Spring Data JPA)
 domain/      Customer (JPA entita, soft delete přes @SQLRestriction)
 mapper/      CustomerApiMapper (entita → generované DTO, MapStruct)
-config/      SecurityConfig, KeycloakRealmRoleConverter, OpenApiConfig
+config/      AppConfig (security + Keycloak role converter + springdoc)
 ```
 
 Generovaný `CustomersApiController` (z artefaktu api) je v podbalíčku

@@ -25,17 +25,29 @@ zvedne `customer-api.version` v `pom.xml` a doimplementuje delegate.
 ## Architektura a konvence
 
 - **Vrstvená:** `controller` (delegate impl + `@RestControllerAdvice`) / `service`
-  (business logika, `@Transactional`) / `repository` (Spring Data JPA) / `domain`
+  (business logika, `@Transactional`; zápisy s explicitní
+  `isolation = READ_COMMITTED`) / `repository` (Spring Data JPA) / `domain`
   (JPA entity) / `mapper` (MapStruct entita→DTO) / `config`.
-- **Entity:** `@Getter` + `@NoArgsConstructor(PROTECTED)`, žádné settery — změny
-  přes behaviorální metody. `GenerationType.UUID`, `@Enumerated(STRING)`.
+- **Konfigurace:** veškerá Java konfigurace (security, springdoc…) v jediné třídě
+  `config/AppConfig`; properties v jediném `application.yml`.
+- **Lombok kombo:** `@RequiredArgsConstructor` pro DI (final fieldy) + `@Builder` pro
+  konstrukci objektů.
+- **Entity:** `@Getter` + `@Builder` na třídě + `@NoArgsConstructor(PROTECTED)` (pro JPA)
+  + `@AllArgsConstructor(PRIVATE)` (pro builder), žádné settery ani ruční konstruktory —
+  vznik přes builder, změny přes behaviorální metody. `id`, `createdAt`/`updatedAt`
+  plní JPA/Hibernate, v builderu je nenastavovat. `GenerationType.UUID`, `@Enumerated(STRING)`.
+- **Repository:** rozhraní anotovaná `@Repository`; co nejvíc vestavěných metod
+  `JpaRepository` a odvozených dotazů (`findBy…`), ruční `@Query` jen když to jinak nejde.
 - **Soft delete:** `deletedAt` + `@SQLRestriction("deleted_at is null")` — běžné
   dotazy smazané filtrují; DELETE endpoint jen nastaví příznak.
-- **Mapping:** MapStruct pro entita→DTO; request→entita přes factory/behavior metody
+- **Mapping:** MapStruct pro entita→DTO; request→entita přes builder/behavior metody
   na entitě (aby entita zůstala zapouzdřená). Lombok jen na boilerplate.
-- **Chyby:** RFC 9457 ProblemDetail (`spring.mvc.problemdetails.enabled=true`).
+- **Chyby:** RFC 9457 ProblemDetail. `GlobalExceptionHandler` dědí
+  `ResponseEntityExceptionHandler` (MVC chyby se správnými statusy), má handlery pro
+  doménové výjimky a catch-all na `Exception` → 500 (detail jen do logu). Security
+  výjimky propouští, aby Spring Security vrátil 401/403.
 - **Security:** OAuth2 resource server, Spring Security 7 **lambda DSL**. Keycloak
-  role jsou pod `realm_access.roles` → `KeycloakRealmRoleConverter` na `ROLE_*`.
+  role jsou pod `realm_access.roles` → `AppConfig.keycloakRealmRoles` na `ROLE_*`.
   Jediná role `ADMIN`.
 - **Bez read modelů:** služba nedrží kopie cizích dat; agregaci dělá BFF.
 

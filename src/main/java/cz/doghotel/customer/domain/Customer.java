@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -24,7 +26,9 @@ import java.util.UUID;
 @Table(name = "customers")
 @SQLRestriction("deleted_at is null")
 @Getter
+@Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Customer {
 
     @Id
@@ -51,14 +55,6 @@ public class Customer {
 
     @Column
     private OffsetDateTime deletedAt;
-
-    public static Customer create(String name, String phone, String notes) {
-        Customer c = new Customer();
-        c.name = name;
-        c.phone = phone;
-        c.notes = notes;
-        return c;
-    }
 
     public void updateDetails(String name, String phone, String notes) {
         this.name = name;

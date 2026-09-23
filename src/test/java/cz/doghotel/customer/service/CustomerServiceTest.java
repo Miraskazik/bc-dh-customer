@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,7 +50,7 @@ class CustomerServiceTest {
     @Test
     void get_returnsCustomer_whenExists() {
         UUID id = UUID.randomUUID();
-        Customer customer = Customer.create("Bob", "+420222", null);
+        Customer customer = Customer.builder().name("Bob").phone("+420222").build();
         when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
 
         assertThat(customerService.get(id)).isSameAs(customer);
@@ -66,33 +67,37 @@ class CustomerServiceTest {
 
     @Test
     void list_withoutSearch_usesFindAll() {
-        Page<Customer> page = new PageImpl<>(List.of(Customer.create("A", "1", null)));
+        Page<Customer> page = new PageImpl<>(List.of(Customer.builder().name("A").phone("1").build()));
         when(customerRepository.findAll(any(Pageable.class))).thenReturn(page);
 
         Page<Customer> result = customerService.list(0, 20, "   ");
 
         assertThat(result).isSameAs(page);
         verify(customerRepository).findAll(any(Pageable.class));
-        verify(customerRepository, never()).search(anyString(), any(Pageable.class));
+        verify(customerRepository, never())
+            .findByNameContainingIgnoreCaseOrPhoneContainingIgnoreCase(anyString(), anyString(), any(Pageable.class));
     }
 
     @Test
     void list_withSearch_trimsAndDelegatesToSearch() {
         Page<Customer> page = new PageImpl<>(List.of());
-        when(customerRepository.search(anyString(), any(Pageable.class))).thenReturn(page);
+        when(customerRepository.findByNameContainingIgnoreCaseOrPhoneContainingIgnoreCase(
+            anyString(), anyString(), any(Pageable.class))).thenReturn(page);
 
         customerService.list(1, 10, "  ali  ");
 
         ArgumentCaptor<String> query = ArgumentCaptor.forClass(String.class);
-        verify(customerRepository).search(query.capture(), any(Pageable.class));
+        verify(customerRepository).findByNameContainingIgnoreCaseOrPhoneContainingIgnoreCase(
+            query.capture(), eq("ali"), any(Pageable.class));
         assertThat(query.getValue()).isEqualTo("ali");
     }
 
     @Test
     void update_modifiesExistingCustomer() {
         UUID id = UUID.randomUUID();
-        Customer customer = Customer.create("Old", "111", "n");
+        Customer customer = Customer.builder().name("Old").phone("111").notes("n").build();
         when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
+        when(customerRepository.save(customer)).thenReturn(customer);
 
         Customer result = customerService.update(id, "New", "222", "nn");
 
@@ -104,12 +109,13 @@ class CustomerServiceTest {
     @Test
     void delete_setsDeletedFlagAndDoesNotHardDelete() {
         UUID id = UUID.randomUUID();
-        Customer customer = Customer.create("Del", "111", null);
+        Customer customer = Customer.builder().name("Del").phone("111").build();
         when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
 
         customerService.delete(id);
 
         assertThat(customer.getDeletedAt()).isNotNull();
+        verify(customerRepository).save(customer);
         verify(customerRepository, never()).delete(any(Customer.class));
     }
 }
