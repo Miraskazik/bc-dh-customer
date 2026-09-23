@@ -25,15 +25,17 @@ zvedne `customer-api.version` v `pom.xml` a doimplementuje delegate.
 ## Architektura a konvence
 
 - **Vrstvená:** `controller` (delegate impl + `@RestControllerAdvice`) / `service`
-  (business logika, `@Transactional`) / `repository` (Spring Data JPA) / `domain`
+  (business logika, `@Transactional`; zápisy s explicitní
+  `isolation = READ_COMMITTED`) / `repository` (Spring Data JPA) / `domain`
   (JPA entity) / `mapper` (MapStruct entita→DTO) / `config`.
 - **Konfigurace:** veškerá Java konfigurace (security, springdoc…) v jediné třídě
   `config/AppConfig`; properties v jediném `application.yml`.
 - **Lombok kombo:** `@RequiredArgsConstructor` pro DI (final fieldy) + `@Builder` pro
   konstrukci objektů.
-- **Entity:** `@Getter` + `@NoArgsConstructor(PROTECTED)`, žádné settery — vznik přes
-  `@Builder` na privátním konstruktoru (jen business pole), změny přes behaviorální
-  metody. `GenerationType.UUID`, `@Enumerated(STRING)`.
+- **Entity:** `@Getter` + `@Builder` na třídě + `@NoArgsConstructor(PROTECTED)` (pro JPA)
+  + `@AllArgsConstructor(PRIVATE)` (pro builder), žádné settery ani ruční konstruktory —
+  vznik přes builder, změny přes behaviorální metody. `id`, `createdAt`/`updatedAt`
+  plní JPA/Hibernate, v builderu je nenastavovat. `GenerationType.UUID`, `@Enumerated(STRING)`.
 - **Repository:** rozhraní anotovaná `@Repository`; co nejvíc vestavěných metod
   `JpaRepository` a odvozených dotazů (`findBy…`), ruční `@Query` jen když to jinak nejde.
 - **Soft delete:** `deletedAt` + `@SQLRestriction("deleted_at is null")` — běžné

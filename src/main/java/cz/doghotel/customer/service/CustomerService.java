@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -19,7 +20,7 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Customer create(String name, String phone, String notes) {
         return customerRepository.save(Customer.builder()
             .name(name)
@@ -44,14 +45,14 @@ public class CustomerService {
         return customerRepository.findAll(pageable);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Customer update(UUID id, String name, String phone, String notes) {
         Customer customer = get(id);
         customer.updateDetails(name, phone, notes);
         return customerRepository.save(customer);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(UUID id) {
         Customer customer = get(id); // hodí 404, pokud neexistuje nebo už je smazaný
         customer.markDeleted();      // soft delete — řádek v DB zůstává

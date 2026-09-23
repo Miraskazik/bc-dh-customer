@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,7 +26,9 @@ import java.util.UUID;
 @Table(name = "customers")
 @SQLRestriction("deleted_at is null")
 @Getter
+@Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Customer {
 
     @Id
@@ -52,17 +55,6 @@ public class Customer {
 
     @Column
     private OffsetDateTime deletedAt;
-
-    /**
-     * Builder nastavuje jen business pole — id, časové značky a příznak smazání
-     * spravuje JPA/Hibernate, takže je builder nevystavuje.
-     */
-    @Builder
-    private Customer(String name, String phone, String notes) {
-        this.name = name;
-        this.phone = phone;
-        this.notes = notes;
-    }
 
     public void updateDetails(String name, String phone, String notes) {
         this.name = name;
