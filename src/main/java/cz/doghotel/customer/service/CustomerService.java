@@ -21,7 +21,11 @@ public class CustomerService {
 
     @Transactional
     public Customer create(String name, String phone, String notes) {
-        return customerRepository.save(Customer.create(name, phone, notes));
+        return customerRepository.save(Customer.builder()
+            .name(name)
+            .phone(phone)
+            .notes(notes)
+            .build());
     }
 
     @Transactional(readOnly = true)
@@ -34,7 +38,8 @@ public class CustomerService {
     public Page<Customer> list(int page, int size, String search) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
         if (StringUtils.hasText(search)) {
-            return customerRepository.search(search.trim(), pageable);
+            String q = search.trim();
+            return customerRepository.findByNameContainingIgnoreCaseOrPhoneContainingIgnoreCase(q, q, pageable);
         }
         return customerRepository.findAll(pageable);
     }
@@ -43,11 +48,13 @@ public class CustomerService {
     public Customer update(UUID id, String name, String phone, String notes) {
         Customer customer = get(id);
         customer.updateDetails(name, phone, notes);
-        return customer; // dirty checking uloží změnu při commitu
+        return customerRepository.save(customer);
     }
 
     @Transactional
     public void delete(UUID id) {
-        get(id).markDeleted(); // soft delete — get() hodí 404, pokud už neexistuje
+        Customer customer = get(id); // hodí 404, pokud neexistuje nebo už je smazaný
+        customer.markDeleted();      // soft delete — řádek v DB zůstává
+        customerRepository.save(customer);
     }
 }

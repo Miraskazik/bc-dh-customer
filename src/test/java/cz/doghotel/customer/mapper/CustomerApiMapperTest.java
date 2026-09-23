@@ -17,7 +17,7 @@ class CustomerApiMapperTest {
 
     @Test
     void toDto_mapsAllFields() {
-        Customer entity = Customer.create("Alice", "+420111", "pozn");
+        Customer entity = Customer.builder().name("Alice").phone("+420111").notes("pozn").build();
 
         var dto = mapper.toDto(entity);
 
@@ -29,7 +29,8 @@ class CustomerApiMapperTest {
     @Test
     void toPage_copiesContentAndPagingMetadata() {
         Page<Customer> page = new PageImpl<>(
-            List.of(Customer.create("A", "1", null), Customer.create("B", "2", null)),
+            List.of(Customer.builder().name("A").phone("1").build(),
+                Customer.builder().name("B").phone("2").build()),
             PageRequest.of(2, 5), 42);
 
         var dto = mapper.toPage(page);

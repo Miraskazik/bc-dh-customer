@@ -38,7 +38,7 @@ class CustomerApiDelegateImplTest {
     @Test
     void createCustomer_returns201WithMappedBody() {
         CustomerRequest request = new CustomerRequest("Alice", "+420111");
-        Customer entity = Customer.create("Alice", "+420111", null);
+        Customer entity = Customer.builder().name("Alice").phone("+420111").build();
         var dto = new cz.doghotel.customer.api.server.model.Customer(
             UUID.randomUUID(), "Alice", "+420111", OffsetDateTime.now(), OffsetDateTime.now());
         when(customerService.create("Alice", "+420111", null)).thenReturn(entity);
